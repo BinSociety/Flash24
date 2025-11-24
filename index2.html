@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blueberry | Tienda Exclusiva</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Iconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Configuración Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        blueberry: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            800: '#1e40af',
+                            900: '#1e3a8a',
+                            dark: '#0f172a'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        /* Scrollbar personalizado */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Animaciones */
+        .product-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .product-card:hover { transform: translateY(-5px); box-shadow: 0 15px 30px -5px rgba(0, 0, 0, 0.1); }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.5s ease-out forwards; }
+
+        /* Carrito Slide */
+        #cart-sidebar { transition: transform 0.3s ease-in-out; }
+        
+        /* Toast */
+        #toast {
+            visibility: hidden; min-width: 250px; background-color: #1e293b; color: #fff;
+            text-align: center; border-radius: 8px; padding: 16px; position: fixed; z-index: 50;
+            left: 50%; bottom: 30px; transform: translateX(-50%); opacity: 0;
+            transition: opacity 0.3s, bottom 0.3s;
+        }
+        #toast.show { visibility: visible; opacity: 1; bottom: 50px; }
+    </style>
+</head>
+<body class="text-slate-800 bg-slate-50">
+
+    <!-- NAVBAR -->
+    <nav class="fixed w-full z-40 bg-white/80 backdrop-blur-md border-b border-slate-200 transition-all duration-300" id="navbar">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20">
+                <!-- Logo -->
+                <div class="flex-shrink-0 flex items-center cursor-pointer" onclick="switchView('home')">
+                    <div class="w-10 h-10 bg-gradient-to-br from-blueberry-500 to-blueberry-800 rounded-xl flex items-center justify-center text-white shadow-lg mr-3">
+                        <i class="fa-solid fa-berry-fruity text-xl"></i>
+                    </div>
+                    <span class="font-bold text-2xl tracking-tight text-slate-900">Blueberry</span>
+                </div>
+
+                <!-- Menu Desktop -->
+                <div class="hidden md:flex space-x-8 items-center">
+                    <button onclick="switchView('home')" class="text-slate-600 hover:text-blueberry-600 font-medium transition">Inicio</button>
+                    <button onclick="switchView('catalog')" class="text-slate-600 hover:text-blueberry-600 font-medium transition">Tienda</button>
+                    <button onclick="switchView('admin')" class="text-slate-600 hover:text-blueberry-600 font-medium transition flex items-center gap-2">
+                        <i class="fa-solid fa-lock text-xs"></i> Admin
+                    </button>
+                </div>
+
+                <!-- Iconos Acción -->
+                <div class="flex items-center gap-4">
+                    <!-- Botones Móvil -->
+                    <button onclick="switchView('catalog')" class="md:hidden p-2 text-slate-600 hover:text-blueberry-600 transition" title="Ver Catálogo">
+                        <i class="fa-solid fa-store text-xl"></i>
+                    </button>
+                    <button onclick="switchView('admin')" class="md:hidden p-2 text-slate-600 hover:text-blueberry-600 transition" title="Admin">
+                        <i class="fa-solid fa-lock text-xl"></i>
+                    </button>
+
+                    <!-- Carrito -->
+                    <button onclick="toggleCart()" class="relative p-2 text-slate-600 hover:text-blueberry-600 transition group">
+                        <i class="fa-solid fa-bag-shopping text-2xl"></i>
+                        <span id="cart-count" class="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white transform translate-x-1/4 -translate-y-1/4 bg-red-500 rounded-full opacity-0 transition-opacity duration-300">0</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="pt-24 pb-12 min-h-screen">
+        
+        <!-- VISTA 1: INICIO (Hero + Tendencias) -->
+        <div id="home-view" class="animate-fade-in">
+            
+            <!-- Hero Section -->
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-12">
+                <div class="relative rounded-3xl overflow-hidden shadow-2xl h-[400px] md:h-[500px] bg-slate-900">
+                    <img src="https://images.unsplash.com/photo-1550751827-4bd374c3f58b?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80" class="absolute inset-0 w-full h-full object-cover opacity-60" alt="Technology Hero">
+                    <div class="relative z-10 h-full flex flex-col justify-center items-start px-8 md:px-16 max-w-3xl">
+                        <span class="bg-cyan-500 text-white text-xs font-bold px-3 py-1 rounded-full mb-4 uppercase tracking-wider shadow-[0_0_15px_rgba(6,182,212,0.5)]">Tech Revolution 2025</span>
+                        <h1 class="text-4xl md:text-6xl font-bold text-white mb-6 leading-tight text-shadow-lg">El Futuro en <br> tus manos.</h1>
+                        <p class="text-slate-100 text-lg mb-8 max-w-lg font-light">Gadgets de última generación, sonido inmersivo y la tecnología más avanzada para potenciar tu vida digital.</p>
+                        <button onclick="switchView('catalog')" class="bg-white text-slate-900 hover:bg-cyan-50 font-bold py-3 px-8 rounded-full shadow-lg transition transform hover:scale-105 active:scale-95 flex items-center gap-2">
+                            <i class="fa-solid fa-store"></i> Ir al Catálogo
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grid de Tendencias (Inicio) -->
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <h2 class="text-2xl font-bold text-slate-800 mb-8 flex items-center gap-2">
+                    Tendencias
+                    <span class="text-sm font-normal text-slate-500 ml-2 bg-slate-100 px-2 py-1 rounded-md">Destacados</span>
+                </h2>
+                
+                <div id="products-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-8">
+                    <!-- Se llena con JS (Solo destacados) -->
+                </div>
+            </div>
+        </div>
+
+        <!-- VISTA 2: CATÁLOGO (Agrupado por Categorías) -->
+        <div id="catalog-view" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 animate-fade-in">
+            <div class="mb-10 text-center">
+                <h2 class="text-3xl md:text-4xl font-bold text-slate-800 mb-4">Nuestro Catálogo</h2>
+                <p class="text-slate-500 max-w-2xl mx-auto">Explora nuestra colección completa seleccionada cuidadosamente para ti.</p>
+            </div>
+
+            <!-- Contenedor dinámico de categorías -->
+            <div id="catalog-container" class="space-y-12">
+                <!-- Las secciones por categoría se inyectan aquí -->
+            </div>
+            
+            <!-- Estado vacío si no hay productos -->
+            <div id="empty-catalog-msg" class="hidden text-center py-20">
+                <p class="text-slate-400 text-lg">No hay productos disponibles por el momento.</p>
+                <button onclick="switchView('admin')" class="mt-4 text-blueberry-600 font-medium hover:underline">Ir a Admin para agregar</button>
+            </div>
+        </div>
+
+        <!-- VISTA 3: DASHBOARD ADMIN -->
+        <div id="admin-view" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 animate-fade-in">
+            <div class="mb-8 flex justify-between items-end">
+                <div>
+                    <h2 class="text-3xl font-bold text-slate-800">Panel de Control</h2>
+                    <p class="text-slate-500 mt-1">Gestiona el inventario de Blueberry.</p>
+                </div>
+                <button onclick="switchView('home')" class="text-blueberry-600 hover:text-blueberry-800 font-medium">
+                    <i class="fa-solid fa-arrow-left mr-2"></i> Volver al Inicio
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Formulario -->
+                <div class="lg:col-span-1">
+                    <div class="bg-white rounded-2xl shadow-lg p-6 border border-slate-100 sticky top-24">
+                        <h3 class="text-xl font-bold text-slate-800 mb-6">Nuevo Producto</h3>
+                        <form id="add-product-form" onsubmit="handleProductSubmit(event)">
+                            <div class="mb-4">
+                                <label class="block text-slate-600 text-sm font-medium mb-2">Nombre</label>
+                                <input type="text" id="p-name" required class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:border-blueberry-500 focus:ring-2 focus:ring-blueberry-200 outline-none transition" placeholder="Ej: Zapatillas Urbanas">
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-slate-600 text-sm font-medium mb-2">Precio ($)</label>
+                                <input type="number" id="p-price" required step="0.01" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:border-blueberry-500 focus:ring-2 focus:ring-blueberry-200 outline-none transition" placeholder="0.00">
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-slate-600 text-sm font-medium mb-2">Categoría</label>
+                                <select id="p-category" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:border-blueberry-500 outline-none transition">
+                                    <option value="Ropa">Ropa</option>
+                                    <option value="Calzado">Calzado</option>
+                                    <option value="Accesorios">Accesorios</option>
+                                    <option value="Tecnología">Tecnología</option>
+                                </select>
+                            </div>
+                            <div class="mb-6">
+                                <label class="block text-slate-600 text-sm font-medium mb-2">Imagen URL</label>
+                                <input type="url" id="p-image" required class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:border-blueberry-500 focus:ring-2 focus:ring-blueberry-200 outline-none transition" placeholder="https://...">
+                            </div>
+                            <button type="submit" class="w-full bg-slate-900 text-white font-bold py-3 rounded-xl hover:bg-slate-800 transition shadow-lg transform active:scale-95">
+                                Publicar Producto
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Tabla -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white rounded-2xl shadow-lg border border-slate-100 overflow-hidden">
+                        <div class="p-6 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
+                            <h3 class="font-bold text-slate-700">Inventario Activo</h3>
+                            <span id="total-products-badge" class="bg-blueberry-100 text-blueberry-700 text-xs font-bold px-3 py-1 rounded-full">0 Productos</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm text-slate-600">
+                                <thead class="bg-slate-50 text-slate-800 uppercase font-bold text-xs">
+                                    <tr>
+                                        <th class="px-6 py-4">Producto</th>
+                                        <th class="px-6 py-4">Categoría</th>
+                                        <th class="px-6 py-4">Precio</th>
+                                        <th class="px-6 py-4 text-right">Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-products-list" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- SIDEBAR CARRITO -->
+    <div id="cart-overlay" onclick="toggleCart()" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 hidden transition-opacity duration-300 opacity-0"></div>
+    <div id="cart-sidebar" class="fixed top-0 right-0 h-full w-full sm:w-96 bg-white z-50 shadow-2xl transform translate-x-full flex flex-col">
+        <div class="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+            <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                <i class="fa-solid fa-bag-shopping text-blueberry-600"></i> Tu Bolsa
+            </h2>
+            <button onclick="toggleCart()" class="text-slate-400 hover:text-red-500 transition">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+        </div>
+        
+        <div id="cart-items" class="flex-1 overflow-y-auto p-6 space-y-6">
+            <!-- Items -->
+        </div>
+
+        <div class="p-6 bg-slate-50 border-t border-slate-200">
+            <div class="flex justify-between items-center mb-4 text-lg font-bold text-slate-800">
+                <span>Total</span>
+                <span id="cart-total">$0.00</span>
+            </div>
+            <button class="w-full bg-blueberry-600 text-white font-bold py-3 rounded-xl hover:bg-blueberry-700 transition shadow-lg active:scale-95 flex justify-center items-center gap-2">
+                Checkout <i class="fa-solid fa-arrow-right text-sm"></i>
+            </button>
+        </div>
+    </div>
+
+    <div id="toast">Producto añadido al carrito</div>
+
+    <script>
+        // --- DATOS INICIALES ---
+        const initialProducts = [
+            { id: 1, name: "Auriculares Noise-Cancel", price: 299.00, category: "Tecnología", image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" },
+            { id: 2, name: "Reloj Minimalista", price: 145.00, category: "Accesorios", image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" },
+            { id: 3, name: "Cámara Retro Instant", price: 89.99, category: "Tecnología", image: "https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" },
+            { id: 4, name: "Sneakers Urban Pro", price: 120.50, category: "Calzado", image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" },
+            { id: 5, name: "Gafas de Sol Aviator", price: 55.00, category: "Accesorios", image: "https://images.unsplash.com/photo-1572635196237-14b3f281503f?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" },
+            { id: 6, name: "Botella Térmica Matte", price: 35.00, category: "Accesorios", image: "https://images.unsplash.com/photo-1602143407151-011141950038?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" }
+        ];
+
+        let products = [];
+        let cart = [];
+
+        // --- INICIALIZACIÓN ---
+        function init() {
+            const storedProducts = localStorage.getItem('blueberry_products');
+            if (storedProducts) {
+                products = JSON.parse(storedProducts);
+            } else {
+                products = [...initialProducts];
+                saveProducts();
+            }
+            renderHome();
+            renderCatalog();
+            renderAdminList();
+        }
+
+        function saveProducts() {
+            localStorage.setItem('blueberry_products', JSON.stringify(products));
+            renderHome();
+            renderCatalog();
+            renderAdminList();
+        }
+
+        function formatCurrency(amount) {
+            return '$' + parseFloat(amount).toFixed(2);
+        }
+
+        // --- GENERADOR DE TARJETAS (Optimizado Mobile) ---
+        function createProductCardHTML(product) {
+            return `
+                <div class="product-card bg-white rounded-xl md:rounded-3xl shadow-sm border border-slate-100 overflow-hidden group relative flex flex-col h-full">
+                    <!-- Imagen -->
+                    <div class="relative aspect-square overflow-hidden bg-gray-100">
+                        <img src="${product.image}" alt="${product.name}" class="w-full h-full object-cover transition duration-700 group-hover:scale-110" onerror="this.src='https://via.placeholder.com/400x400?text=No+Image'">
+                        <div class="hidden md:block absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition duration-300"></div>
+                        
+                        <!-- Badge -->
+                        <div class="absolute top-1.5 left-1.5 md:top-2 md:left-2 bg-white/90 backdrop-blur-sm px-1.5 py-0.5 rounded text-[9px] md:text-[10px] font-bold uppercase tracking-wide text-slate-500 shadow-sm">
+                            ${product.category}
+                        </div>
+                    </div>
+                    
+                    <!-- Info -->
+                    <div class="p-2.5 md:p-5 flex flex-col flex-1">
+                        <div class="mb-1 md:mb-2 flex-1">
+                            <h3 class="font-semibold md:font-bold text-slate-800 text-xs md:text-lg leading-snug line-clamp-2 h-8 md:h-auto" title="${product.name}">${product.name}</h3>
+                        </div>
+                        
+                        <!-- Footer -->
+                        <div class="flex items-center justify-between mt-auto pt-2">
+                            <span class="font-bold text-blueberry-600 text-sm md:text-xl">${formatCurrency(product.price)}</span>
+                            
+                            <button onclick="addToCart(${product.id})" class="active:scale-90 transition-transform flex items-center justify-center w-7 h-7 md:w-auto md:h-auto md:px-4 md:py-2 bg-slate-900 text-white rounded-full md:rounded-xl hover:bg-blueberry-600 shadow-md md:shadow-none">
+                                <i class="fa-solid fa-plus md:mr-2 text-[10px] md:text-sm"></i>
+                                <span class="hidden md:inline text-sm font-medium">Añadir</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- RENDERS ---
+        function renderHome() {
+            const grid = document.getElementById('products-grid');
+            grid.innerHTML = '';
+            // Mostrar solo los primeros 8 como "Tendencias"
+            products.slice(0, 8).forEach(product => {
+                // Insertar HTML directamente
+                const wrapper = document.createElement('div');
+                wrapper.innerHTML = createProductCardHTML(product);
+                grid.appendChild(wrapper.firstElementChild);
+            });
+        }
+
+        function renderCatalog() {
+            const container = document.getElementById('catalog-container');
+            const emptyMsg = document.getElementById('empty-catalog-msg');
+            container.innerHTML = '';
+
+            if (products.length === 0) {
+                emptyMsg.classList.remove('hidden');
+                return;
+            } else {
+                emptyMsg.classList.add('hidden');
+            }
+
+            // Agrupar por categoría
+            const categories = [...new Set(products.map(p => p.category))];
+            
+            categories.forEach(category => {
+                const section = document.createElement('div');
+                const categoryProducts = products.filter(p => p.category === category);
+                
+                let cardsHTML = '';
+                categoryProducts.forEach(product => {
+                    cardsHTML += createProductCardHTML(product);
+                });
+
+                section.innerHTML = `
+                    <div class="flex items-center gap-4 mb-6">
+                        <h3 class="text-xl md:text-2xl font-bold text-slate-800">${category}</h3>
+                        <div class="h-px bg-slate-200 flex-1"></div>
+                        <span class="text-xs font-medium text-slate-400">${categoryProducts.length} items</span>
+                    </div>
+                    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-8">
+                        ${cardsHTML}
+                    </div>
+                `;
+                container.appendChild(section);
+            });
+        }
+
+        function renderAdminList() {
+            const tbody = document.getElementById('admin-products-list');
+            const badge = document.getElementById('total-products-badge');
+            badge.textContent = `${products.length} Productos`;
+            tbody.innerHTML = '';
+
+            [...products].reverse().forEach(product => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-slate-50 transition';
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0 h-10 w-10 rounded-lg overflow-hidden bg-gray-100">
+                                <img class="h-10 w-10 object-cover" src="${product.image}" alt="">
+                            </div>
+                            <div class="ml-4">
+                                <div class="text-sm font-medium text-slate-900 truncate max-w-[150px]">${product.name}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-slate-100 text-slate-800">${product.category}</span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500">${formatCurrency(product.price)}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <button onclick="deleteProduct(${product.id})" class="text-red-400 hover:text-red-600 transition"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cart-items');
+            const countBadge = document.getElementById('cart-count');
+            const totalEl = document.getElementById('cart-total');
+            
+            const totalItems = cart.reduce((acc, item) => acc + item.quantity, 0);
+            countBadge.textContent = totalItems;
+            countBadge.classList.toggle('opacity-0', totalItems === 0);
+
+            if (cart.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 text-slate-400 flex flex-col items-center">
+                        <i class="fa-solid fa-basket-shopping text-4xl mb-4 opacity-30"></i>
+                        <p>Tu bolsa está vacía.</p>
+                        <button onclick="toggleCart()" class="mt-4 text-blueberry-600 font-medium text-sm hover:underline">Comenzar a comprar</button>
+                    </div>
+                `;
+                totalEl.textContent = formatCurrency(0);
+                return;
+            }
+
+            container.innerHTML = '';
+            let totalPrice = 0;
+
+            cart.forEach(item => {
+                const product = products.find(p => p.id === item.id);
+                if (!product) return;
+
+                totalPrice += product.price * item.quantity;
+                const el = document.createElement('div');
+                el.className = 'flex items-center gap-4 animate-fade-in';
+                el.innerHTML = `
+                    <div class="h-16 w-16 flex-shrink-0 overflow-hidden rounded-lg border border-slate-200">
+                        <img src="${product.image}" class="h-full w-full object-cover">
+                    </div>
+                    <div class="flex flex-1 flex-col">
+                        <div class="flex justify-between text-base font-medium text-slate-900">
+                            <h3 class="line-clamp-1 text-sm">${product.name}</h3>
+                            <p class="ml-2 text-sm">${formatCurrency(product.price * item.quantity)}</p>
+                        </div>
+                        <div class="flex flex-1 items-end justify-between text-sm mt-2">
+                            <div class="flex items-center border border-slate-200 rounded-md">
+                                <button onclick="updateQuantity(${item.id}, -1)" class="px-2 py-1 text-slate-500 hover:text-slate-800">-</button>
+                                <span class="px-2 text-slate-800 font-medium">${item.quantity}</span>
+                                <button onclick="updateQuantity(${item.id}, 1)" class="px-2 py-1 text-slate-500 hover:text-slate-800">+</button>
+                            </div>
+                            <button onclick="removeFromCart(${item.id})" class="text-red-500 hover:text-red-600 text-xs">Eliminar</button>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(el);
+            });
+            totalEl.textContent = formatCurrency(totalPrice);
+        }
+
+        // --- NAVEGACIÓN ---
+        function switchView(viewName) {
+            window.scrollTo(0,0);
+            ['home-view', 'catalog-view', 'admin-view'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            
+            if (viewName === 'home') document.getElementById('home-view').classList.remove('hidden');
+            if (viewName === 'catalog') document.getElementById('catalog-view').classList.remove('hidden');
+            if (viewName === 'admin') document.getElementById('admin-view').classList.remove('hidden');
+        }
+
+        function toggleCart() {
+            const sidebar = document.getElementById('cart-sidebar');
+            const overlay = document.getElementById('cart-overlay');
+            const isOpen = !sidebar.classList.contains('translate-x-full');
+            
+            if (isOpen) {
+                sidebar.classList.add('translate-x-full');
+                overlay.classList.add('opacity-0');
+                setTimeout(() => overlay.classList.add('hidden'), 300);
+            } else {
+                sidebar.classList.remove('translate-x-full');
+                overlay.classList.remove('hidden');
+                setTimeout(() => overlay.classList.remove('opacity-0'), 10);
+            }
+        }
+
+        function addToCart(productId) {
+            const existing = cart.find(item => item.id === productId);
+            if (existing) { existing.quantity++; } 
+            else { cart.push({ id: productId, quantity: 1 }); }
+            renderCart();
+            
+            const toast = document.getElementById('toast');
+            toast.classList.add("show");
+            setTimeout(() => toast.classList.remove("show"), 3000);
+
+            const cartBtn = document.querySelector('.fa-bag-shopping');
+            cartBtn.classList.add('text-blueberry-600', 'scale-125');
+            setTimeout(() => cartBtn.classList.remove('text-blueberry-600', 'scale-125'), 200);
+        }
+
+        function updateQuantity(id, change) {
+            const item = cart.find(i => i.id === id);
+            if (item) {
+                item.quantity += change;
+                if (item.quantity <= 0) removeFromCart(id);
+                else renderCart();
+            }
+        }
+
+        function removeFromCart(id) {
+            cart = cart.filter(item => item.id !== id);
+            renderCart();
+        }
+
+        function handleProductSubmit(e) {
+            e.preventDefault();
+            const newProduct = {
+                id: Date.now(),
+                name: document.getElementById('p-name').value,
+                price: parseFloat(document.getElementById('p-price').value),
+                category: document.getElementById('p-category').value,
+                image: document.getElementById('p-image').value
+            };
+            products.push(newProduct);
+            saveProducts();
+            e.target.reset();
+            alert("Producto creado!");
+        }
+
+        function deleteProduct(id) {
+            if(confirm('¿Eliminar producto?')) {
+                products = products.filter(p => p.id !== id);
+                saveProducts();
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>
